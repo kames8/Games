@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Wacky Puzzle Party!</title>
+  <style>
+    :root {
+      --bg: #1e1b4b;
+      --card: #ffffff;
+      --primary: #6366f1;
+      --accent: #f59e0b;
+      --green: #10b981;
+      --red: #ef4444;
+      --text: #1f2937;
+    }
+    * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: radial-gradient(circle at top, #312e81, var(--bg));
+      color: var(--text);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 16px;
+    }
+    .app {
+      width: 100%;
+      max-width: 540px;
+      background: var(--card);
+      border-radius: 24px;
+      padding: 24px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
+      text-align: center;
+    }
+    h1 { margin: 0 0 6px; font-size: 1.9rem; color: #312e81; }
+    .subtitle { color: #6b7280; margin-bottom: 20px; font-size: 0.95rem; }
+    .hidden { display: none !important; }
+
+    /* Form & Avatars */
+    input {
+      width: 100%;
+      padding: 14px;
+      margin: 8px 0 14px;
+      border: 2px solid #e5e7eb;
+      border-radius: 14px;
+      font-size: 1.05rem;
+      text-align: center;
+      font-weight: 600;
+    }
+    input:focus { outline: none; border-color: var(--primary); }
+    .avatars {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin: 8px 0 18px;
+    }
+    .avatar-btn {
+      font-size: 1.8rem;
+      padding: 10px;
+      border: 2px solid #e5e7eb;
+      border-radius: 14px;
+      background: #f9fafb;
+      cursor: pointer;
+      transition: transform 0.1s, border-color 0.15s;
+    }
+    .avatar-btn.selected {
+      border-color: var(--primary);
+      background: #eef2ff;
+      transform: scale(1.06);
+    }
+
+    /* Buttons */
+    .btn {
+      width: 100%;
+      padding: 15px;
+      border: none;
+      border-radius: 16px;
+      font-size: 1.1rem;
+      font-weight: 700;
+      cursor: pointer;
+      color: white;
+      background: var(--primary);
+      box-shadow: 0 5px 0 #4338ca;
+      transition: transform 0.1s;
+      margin-top: 8px;
+    }
+    .btn:active { transform: translateY(3px); box-shadow: 0 2px 0 #4338ca; }
+    .btn-green { background: var(--green); box-shadow: 0 5px 0 #047857; }
+    .btn-green:active { box-shadow: 0 2px 0 #047857; }
+    .btn-amber { background: var(--accent); box-shadow: 0 5px 0 #b45309; color: #1f2937; }
+    .btn-amber:active { box-shadow: 0 2px 0 #b45309; }
+
+    /* Lobby & Players */
+    .room-badge {
+      display: inline-block;
+      background: #fef3c7;
+      color: #92400e;
+      font-weight: 800;
+      padding: 6px 14px;
+      border-radius: 999px;
+      letter-spacing: 1px;
+      margin-bottom: 14px;
+    }
+    .player-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: center;
+      margin: 14px 0 20px;
+    }
+    .player-chip {
+      background: #f3f4f6;
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* Puzzle Area */
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 700;
+      color: #4b5563;
+      margin-bottom: 12px;
+    }
+    .timer {
+      background: #fee2e2;
+      color: #b91c1c;
+      padding: 4px 12px;
+      border-radius: 999px;
+    }
+    .category-tag {
+      background: #e0e7ff;
+      color: #3730a3;
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+    }
+    .prompt-box {
+      background: #f8fafc;
+      border: 2px dashed #cbd5e1;
+      border-radius: 18px;
+      padding: 18px;
+      margin: 10px 0 16px;
+    }
+    .prompt-text { font-size: 1.25rem; font-weight: 700; margin: 0; }
+    .visual-clue { font-size: 2.3rem; margin-top: 10px; letter-spacing: 4px; line-height: 1.3; }
+
+    /* Answer Choices */
+    .choices {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .choice-btn {
+      padding: 16px 10px;
+      border: 2px solid #e5e7eb;
+      border-radius: 16px;
+      background: #ffffff;
+      font-size: 1.15rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .choice-btn:hover:not(:disabled) { border-color: var(--primary); background: #eef2ff; }
+    .choice-btn.picked { border-color: var(--primary); background: #c7d2fe; }
+    .choice-btn.correct { background: #d1fae5; border-color: var(--green); color: #065f46; }
+    .choice-btn.wrong { background: #fee2e2; border-color: var(--red); color: #991b1b; }
+    .choice-btn:disabled { cursor: default; }
+
+    /* Scoreboard */
+    .score-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 14px;
+      background: #f9fafb;
+      border-radius: 12px;
+      margin-bottom: 8px;
+      font-weight: 700;
+    }
+    .score-row.first { background: #fef3c7; border: 2px solid #f59e0b; }
+    .fun-fact {
+      background: #ecfdf5;
+      color: #065f46;
+      padding: 12px;
+      border-radius: 12px;
+      margin: 12px 0;
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- SCREEN 1: JOIN -->
+    <div id="screen-join">
+      <h1>🤪 Wacky Puzzle Party</h1>
+      <p class="subtitle">Silly brainteasers for kids, parents & everyone!</p>
+
+      <label><strong>1. Pick Your Avatar</strong></label>
+      <div class="avatars" id="avatar-picker"></div>
+
+      <label><strong>2. Your Name</strong></label>
+      <input id="input-name" type="text" maxlength="14" placeholder="e.g. Captain Dad or Mia" />
+
+      <label><strong>3. Group Room Code</strong></label>
+      <input id="input-room" type="text" maxlength="12" value="FAMILY" placeholder="e.g. FAMILY" />
+
+      <button class="btn" id="btn-join">Join Group Room 🚀</button>
+      <button class="btn btn-amber" id="btn-solo">Play Solo / Test Mode 🎮</button>
+    </div>
+
+    <!-- SCREEN 2: LOBBY -->
+    <div id="screen-lobby" class="hidden">
+      <h1>Waiting Room</h1>
+      <div class="room-badge" id="lobby-room-label">ROOM: FAMILY</div>
+      <p class="subtitle">Share this page link & room code with your group!</p>
+
+      <div class="player-list" id="lobby-players"></div>
+
+      <button class="btn btn-green" id="btn-start">Everyone's In — Start Game! 🎉</button>
+    </div>
+
+    <!-- SCREEN 3: PUZZLE -->
+    <div id="screen-game" class="hidden">
+      <div class="top-bar">
+        <span id="round-label">Round 1 / 12</span>
+        <span class="category-tag" id="category-label">Category</span>
+        <span class="timer" id="timer-label">15s</span>
+      </div>
+
+      <div class="prompt-box">
+        <p class="prompt-text" id="puzzle-prompt"></p>
+        <div class="visual-clue" id="puzzle-visual"></div>
+      </div>
+
+      <div class="choices" id="choices-grid"></div>
+      <p id="status-msg" class="subtitle" style="margin-top:12px;"></p>
+    </div>
+
+    <!-- SCREEN 4: ROUND RESULTS / PODIUM -->
+    <div id="screen-results" class="hidden">
+      <h1 id="results-title">Round Results!</h1>
+      <div class="fun-fact" id="answer-reveal"></div>
+      <div id="scoreboard"></div>
+      <button class="btn btn-green hidden" id="btn-next">Next Silly Puzzle ➡️</button>
+      <button class="btn hidden" id="btn-restart">Play Again 🔄</button>
+      <p id="wait-host-msg" class="subtitle hidden">Waiting for the game starter to continue...</p>
+    </div>
+  </div>
+
+  <script type="module">
+    import { joinRoom, selfId } from 'https://cdn.jsdelivr.net/npm/trystero@0.21.0/+esm';
+
+    const AVATARS = ['🦁', '🐸', '🦄', '🤖', '🦖', '🍕', '🚀', '🐙'];
+    const PUZZLES = [
+      {
+        cat: '👀 Spot the Oddball',
+        prompt: 'One of these puppies is secretly a fox! Tap the fox:',
+        visual: '🐶 🐶 🐶 🐶<br>🐶 🦊 🐶 🐶<br>🐶 🐶 🐶 🐶',
+        choices: ['Top Row', 'Middle Row', 'Bottom Row', 'No Fox Here!'],
+        answer: 1,
+        explain: 'Good eyes! The sneaky fox 🦊 was hiding right in the middle row!'
+      },
+      {
+        cat: '🧩 Emoji Mashup',
+        prompt: 'Put these two emojis together to make a superhero:',
+        visual: '🕷️ + 👨 = ?',
+        choices: ['Ant-Man', 'Spider-Man', 'Bat-Boy', 'Bug-Guy'],
+        answer: 1,
+        explain: 'Spider + Man = Spider-Man! 🕸️'
+      },
+      {
+        cat: '🤪 Silly Trick Riddle',
+        prompt: 'A rooster lays an egg on the very top of a pointy barn roof. Which way does it roll?',
+        visual: '🐓 🏠 🥚',
+        choices: ['Left', 'Right', 'Straight down', 'Roosters don’t lay eggs!'],
+        answer: 3,
+        explain: 'Gotcha! Only hens lay eggs—roosters just wake everybody up!'
+      },
+      {
+        cat: '🔤 Scrambled Sillies',
+        prompt: 'Unscramble this yummy yellow fruit:',
+        visual: '🍌 A N B A N A',
+        choices: ['BANDANA', 'BANANA', 'CABANA', 'IGUANA'],
+        answer: 1,
+        explain: 'B-A-N-A-N-A! Go bananas!'
+      },
+      {
+        cat: '👀 Spot the Oddball',
+        prompt: 'Count how many pizzas are in this snack pile:',
+        visual: '🍔 🍕 🌮 🍕<br>🍟 🌭 🍕 🍩',
+        choices: ['2 Pizzas', '3 Pizzas', '4 Pizzas', '5 Pizzas'],
+        answer: 1,
+        explain: 'There were 3 slices of pizza 🍕 hiding among the snacks!'
+      },
+      {
+        cat: '🤪 Silly Trick Riddle',
+        prompt: 'What has 88 keys, a lid, and legs, yet cannot open a single door?',
+        visual: '🔑 🚪 ❓',
+        choices: ['A Giant Octopus', 'A Piano', 'A Treasure Chest', 'A Skeleton'],
+        answer: 1,
+        explain: 'A piano! 🎹 Lots of keys, zero doors opened.'
+      },
+      {
+        cat: '🧩 Emoji Mashup',
+        prompt: 'What delicious food do these emojis make?',
+        visual: '🧀 + 🍔 = ?',
+        choices: ['Pizza Pie', 'Cheeseburger', 'Grilled Cheese', 'Taco Tuesday'],
+        answer: 1,
+        explain: 'Cheese + Burger = Cheeseburger! 🍔'
+      },
+      {
+        cat: '🤪 Silly Trick Riddle',
+        prompt: 'What gets wetter and wetter the more it dries?',
+        visual: '💦 ☀️ ❓',
+        choices: ['A Sponge', 'A Towel', 'An Ice Cube', 'A Fish'],
+        answer: 1,
+        explain: 'A towel! Every time it dries you off, it gets wetter.'
+      },
+      {
+        cat: '👀 Spot the Oddball',
+        prompt: 'Which animal does NOT belong at this underwater party?',
+        visual: '🐠 🐙 🦒 🦀 🐬',
+        choices: ['Octopus', 'Crab', 'Giraffe', 'Dolphin'],
+        answer: 2,
+        explain: 'A giraffe 🦒 would need a really, really long snorkel!'
+      },
+      {
+        cat: '🔤 Scrambled Sillies',
+        prompt: 'Unscramble this giant purple river animal:',
+        visual: '🦛 P I H P O',
+        choices: ['HIPPO', 'RHINO', 'DINGO', 'GECKO'],
+        answer: 0,
+        explain: 'H-I-P-P-O! Hungry, hungry hippo!'
+      },
+      {
+        cat: '🧩 Emoji Mashup',
+        prompt: 'Combine these two for a chilly winter friend:',
+        visual: '❄️ + 🥕 + 🎩 = ?',
+        choices: ['Santa Claus', 'A Snowman', 'A Penguin', 'A Polar Bear'],
+        answer: 1,
+        explain: 'Snow + Carrot nose + Top hat = Frosty the Snowman! ⛄'
+      },
+      {
+        cat: '🤪 Silly Trick Riddle',
+        prompt: 'If you are running in a race and you pass the person in 2nd place, what place are you in now?',
+        visual: '🏃💨 🥈',
+        choices: ['1st Place!', '2nd Place!', '3rd Place!', 'Last Place!'],
+        answer: 1,
+        explain: 'You took their spot, so you are in 2nd place—not 1st!'
+      }
+    ];
+
+    // State
+    let selectedAvatar = AVATARS[0];
+    let myPlayer = { id: selfId, name: '', avatar: selectedAvatar, score: 0 };
+    let players = {};
+    let isSolo = false;
+    let isHost = false;
+    let room = null;
+    let sendAction = null;
+    let currentRound = 0;
+    let pickedIndex = null;
+    let timeLeft = 15;
+    let timerInterval = null;
+    let roundAnswers = {};
+
+    // Render Avatar Picker
+    const avatarPicker = document.getElementById('avatar-picker');
+    AVATARS.forEach((av, idx) => {
+      const btn = document.createElement('button');
+      btn.className = 'avatar-btn' + (idx === 0 ? ' selected' : '');
+      btn.textContent = av;
+      btn.onclick = () => {
+        document.querySelectorAll('.avatar-btn').forEach(b => b.classList.remove('selected'));
+        btn.classList.add('selected');
+        selectedAvatar = av;
+      };
+      avatarPicker.appendChild(btn);
+    });
+
+    function showScreen(id) {
+      ['screen-join', 'screen-lobby', 'screen-game', 'screen-results'].forEach(s => {
+        document.getElementById(s).classList.toggle('hidden', s !== id);
+      });
+    }
+
+    function updateLobbyUI() {
+      const list = document.getElementById('lobby-players');
+      list.innerHTML = '';
+      Object.values(players).forEach(p => {
+        const chip = document.createElement('div');
+        chip.className = 'player-chip';
+        chip.textContent = `${p.avatar} ${p.name}`;
+        list.appendChild(chip);
+      });
+    }
+
+    function connectToRoom(soloMode) {
+      isSolo = soloMode;
+      const rawName = document.getElementById('input-name').value.trim();
+      myPlayer.name = rawName || 'Player ' + Math.floor(Math.random() * 90 + 10);
+      myPlayer.avatar = selectedAvatar;
+      myPlayer.score = 0;
+      players[myPlayer.id] = myPlayer;
+
+      const roomCode = (document.getElementById('input-room').value.trim() || 'FAMILY').toUpperCase();
+      document.getElementById('lobby-room-label').textContent = isSolo ? 'SOLO PRACTICE MODE' : `ROOM: ${roomCode}`;
+      showScreen('screen-lobby');
+      updateLobbyUI();
+
+      if (isSolo) return;
+
+      room = joinRoom({ appId: 'wacky-puzzle-party-v1' }, roomCode);
+      const [send, get] = room.makeAction('game');
+      sendAction = send;
+
+      room.onPeerJoin(() => {
+        sendAction({ type: 'hello', player: myPlayer });
+      });
+
+      room.onPeerLeave(peerId => {
+        delete players[peerId];
+        updateLobbyUI();
+      });
+
+      get((data, peerId) => {
+        if (data.type === 'hello') {
+          players[peerId] = data.player;
+          updateLobbyUI();
+        } else if (data.type === 'start_round') {
+          isHost = false;
+          players = data.players;
+          startRound(data.round);
+        } else if (data.type === 'answer') {
+          roundAnswers[peerId] = data.choice;
+          if (isHost) checkAllAnswered();
+        } else if (data.type === 'show_results') {
+          players = data.players;
+          renderResults(data.round);
+        }
+      });
+
+      // Announce self shortly after connecting
+      setTimeout(() => sendAction({ type: 'hello', player: myPlayer }), 600);
+    }
+
+    function startRound(roundIdx) {
+      currentRound = roundIdx;
+      pickedIndex = null;
+      roundAnswers = {};
+      timeLeft = 15;
+
+      const p = PUZZLES[roundIdx];
+      showScreen('screen-game');
+      document.getElementById('round-label').textContent = `Round ${roundIdx + 1} / ${PUZZLES.length}`;
+      document.getElementById('category-label').textContent = p.cat;
+      document.getElementById('puzzle-prompt').textContent = p.prompt;
+      document.getElementById('puzzle-visual').innerHTML = p.visual;
+      document.getElementById('status-msg').textContent = 'Tap your answer fast for bonus points!';
+
+      const grid = document.getElementById('choices-grid');
+      grid.innerHTML = '';
+      p.choices.forEach((choiceText, idx) => {
+        const btn = document.createElement('button');
+        btn.className = 'choice-btn';
+        btn.textContent = choiceText;
+        btn.onclick = () => submitAnswer(idx, btn);
+        grid.appendChild(btn);
+      });
+
+      clearInterval(timerInterval);
+      document.getElementById('timer-label').textContent = `${timeLeft}s`;
+      timerInterval = setInterval(() => {
+        timeLeft--;
+        document.getElementById('timer-label').textContent = `${Math.max(0, timeLeft)}s`;
+        if (timeLeft <= 0) {
+          clearInterval(timerInterval);
+          if (isHost || isSolo) finishRound();
+        }
+      }, 1000);
+    }
+
+    function submitAnswer(idx, btnEl) {
+      if (pickedIndex !== null) return;
+      pickedIndex = idx;
+      btnEl.classList.add('picked');
+      document.querySelectorAll('.choice-btn').forEach(b => (b.disabled = true));
+      document.getElementById('status-msg').textContent = 'Locked in! Waiting for everyone else...';
+
+      const correct = idx === PUZZLES[currentRound].answer;
+      if (correct) {
+        const pts = 100 + timeLeft * 10;
+        players[myPlayer.id].score += pts;
+      }
+
+      if (isSolo) {
+        clearInterval(timerInterval);
+        setTimeout(finishRound, 500);
+      } else {
+        roundAnswers[myPlayer.id] = idx;
+        if (sendAction) sendAction({ type: 'answer', choice: idx });
+        if (isHost) checkAllAnswered();
+      }
+    }
+
+    function checkAllAnswered() {
+      const totalPlayers = Object.keys(players).length;
+      if (Object.keys(roundAnswers).length >= totalPlayers) {
+        clearInterval(timerInterval);
+        setTimeout(finishRound, 600);
+      }
+    }
+
+    function finishRound() {
+      if (!isSolo && sendAction) {
+        sendAction({ type: 'show_results', round: currentRound, players });
+      }
+      renderResults(currentRound);
+    }
+
+    function renderResults(roundIdx) {
+      clearInterval(timerInterval);
+      const p = PUZZLES[roundIdx];
+      const isLast = roundIdx + 1 >= PUZZLES.length;
+
+      showScreen('screen-results');
+      document.getElementById('results-title').textContent = isLast ? '🏆 Final Winners!' : `Round ${roundIdx + 1} Results`;
+      document.getElementById('answer-reveal').textContent = `Answer: ${p.choices[p.answer]} — ${p.explain}`;
+
+      const board = document.getElementById('scoreboard');
+      board.innerHTML = '';
+      const sorted = Object.values(players).sort((a, b) => b.score - a.score);
+      sorted.forEach((pl, i) => {
+        const row = document.createElement('div');
+        row.className = 'score-row' + (i === 0 ? ' first' : '');
+        const medal = i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : '🎈';
+        row.innerHTML = `<span>${medal} ${pl.avatar} ${pl.name}</span><span>${pl.score} pts</span>`;
+        board.appendChild(row);
+      });
+
+      const canControl = isHost || isSolo;
+      document.getElementById('btn-next').classList.toggle('hidden', !canControl || isLast);
+      document.getElementById('btn-restart').classList.toggle('hidden', !canControl || !isLast);
+      document.getElementById('wait-host-msg').classList.toggle('hidden', canControl);
+    }
+
+    // Button Events
+    document.getElementById('btn-join').onclick = () => connectToRoom(false);
+    document.getElementById('btn-solo').onclick = () => connectToRoom(true);
+
+    document.getElementById('btn-start').onclick = () => {
+      isHost = true;
+      Object.values(players).forEach(p => (p.score = 0));
+      if (!isSolo && sendAction) sendAction({ type: 'start_round', round: 0, players });
+      startRound(0);
+    };
+
+    document.getElementById('btn-next').onclick = () => {
+      const next = currentRound + 1;
+      if (!isSolo && sendAction) sendAction({ type: 'start_round', round: next, players });
+      startRound(next);
+    };
+
+    document.getElementById('btn-restart').onclick = () => {
+      Object.values(players).forEach(p => (p.score = 0));
+      if (!isSolo && sendAction) sendAction({ type: 'start_round', round: 0, players });
+      startRound(0);
+    };
+  </script>
+</body>
+</html>
